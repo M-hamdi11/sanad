@@ -1,0 +1,134 @@
+import { z } from "zod";
+
+const emailField = z.string().trim().toLowerCase().pipe(z.email());
+const passwordField = z
+  .string()
+  .regex(
+    /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9\s])\S{8,}$/,
+    "Password must be at least 8 characters and include uppercase, lowercase, number, and special character"
+  );
+const egyptPhoneField = z
+  .string()
+  .trim()
+  .regex(/^(?:\+20|0020|0)1[0125][0-9]{8}$/, "Invalid Egyptian phone number");
+const objectIdField = z
+  .string()
+  .regex(/^[0-9a-fA-F]{24}$/, "Invalid id format");
+const coordinatesField = z.tuple([
+  z.number().min(-180).max(180),
+  z.number().min(-90).max(90),
+]);
+
+const providerProfileFields = {
+  name: z.string().trim().min(3).max(255),
+  phone: egyptPhoneField,
+  profileImage: z.string(),
+  category: objectIdField,
+  bio: z.string().max(500),
+  experienceYears: z.number().min(0),
+  pricePerHour: z.number().min(0),
+  workImages: z.array(z.string()),
+  nationalId: z.string(),
+  nationalIdImage: z.string(),
+};
+
+export const providerSignUpSchema = z.object({
+  body: z.object({
+    name: providerProfileFields.name,
+    email: emailField,
+    password: passwordField,
+    phone: egyptPhoneField,
+
+    // service info
+    profileImage: providerProfileFields.profileImage.optional(),
+    category: providerProfileFields.category.optional(),
+    bio: providerProfileFields.bio.optional(),
+    experienceYears: providerProfileFields.experienceYears.optional(),
+    pricePerHour: providerProfileFields.pricePerHour.optional(),
+    workImages: providerProfileFields.workImages.optional(),
+
+    // verification
+    nationalId: providerProfileFields.nationalId.optional(),
+    nationalIdImage: providerProfileFields.nationalIdImage.optional(),
+
+    // location
+    location: z
+      .object({
+        type: z.literal("Point").optional(),
+        coordinates: coordinatesField,
+      })
+      .optional(),
+  }),
+});
+
+export const providerSignInSchema = z.object({
+  body: z.object({
+    email: emailField,
+    password: z.string().min(1, "Password is required"),
+  }),
+});
+
+export const updateProviderProfileSchema = z.object({
+  body: z
+    .object({
+      name: providerProfileFields.name.optional(),
+      phone: providerProfileFields.phone.optional(),
+      profileImage: providerProfileFields.profileImage.optional(),
+      category: providerProfileFields.category.optional(),
+      bio: providerProfileFields.bio.optional(),
+      experienceYears: providerProfileFields.experienceYears.optional(),
+      pricePerHour: providerProfileFields.pricePerHour.optional(),
+      workImages: providerProfileFields.workImages.optional(),
+      nationalId: providerProfileFields.nationalId.optional(),
+      nationalIdImage: providerProfileFields.nationalIdImage.optional(),
+    })
+    .refine((data) => Object.keys(data).length > 0, {
+      message: "At least one field is required to update",
+    }),
+});
+
+export const changeProviderPasswordSchema = z.object({
+  body: z.object({
+    currentPassword: z.string().min(1, "Current password is required"),
+    newPassword: passwordField,
+  }),
+});
+
+export const updateProviderAvailabilitySchema = z.object({
+  body: z.object({
+    isAvailable: z.boolean(),
+  }),
+});
+
+export const updateProviderLocationSchema = z.object({
+  body: z.object({
+    coordinates: coordinatesField,
+  }),
+});
+
+export const getProvidersQuerySchema = z.object({
+  query: z
+    .object({
+      category: objectIdField.optional(),
+      isAvailable: z.enum(["true", "false"]).optional(),
+      minPrice: z.coerce.number().min(0).optional(),
+      maxPrice: z.coerce.number().min(0).optional(),
+      lat: z.coerce.number().min(-90).max(90).optional(),
+      lng: z.coerce.number().min(-180).max(180).optional(),
+      maxDistance: z.coerce.number().positive().optional(),
+      sortBy: z
+        .enum(["distance", "rating", "price_asc", "price_desc", "newest"])
+        .optional(),
+      page: z.coerce.number().int().min(1).default(1),
+      limit: z.coerce.number().int().min(1).max(50).default(10),
+    })
+    .refine((q) => (q.lat === undefined) === (q.lng === undefined), {
+      message: "lat and lng must be provided together",
+    }),
+});
+
+export const providerIdParamSchema = z.object({
+  params: z.object({
+    id: objectIdField,
+  }),
+});

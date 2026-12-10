@@ -1,0 +1,24 @@
+import express from 'express'
+import cors from 'cors'
+import "dotenv/config";
+import { globalerror } from './middllewares/globalerr.js'
+import provider_router from './modules/providers/providerrouter.js'
+import { mongoconnect } from './config/databaseconnection.js';
+const app=express()
+app.use(cors())
+app.use(express.json())
+
+app.use('/providers',provider_router)
+
+
+
+
+app.use(globalerror)
+
+app.listen(3000,async()=>{
+
+console.log("server run suuccessfully")
+
+await mongoconnect()
+
+})
