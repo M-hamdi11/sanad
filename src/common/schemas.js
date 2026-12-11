@@ -132,3 +132,52 @@ export const providerIdParamSchema = z.object({
     id: objectIdField,
   }),
 });
+
+const categoryFields = {
+  name: z.string().trim().min(2).max(100),
+  description: z.string().trim().max(500),
+  icon: z.string(),
+  isEmergency: z.boolean(),
+  isActive: z.boolean(),
+};
+
+export const createCategorySchema = z.object({
+  body: z.object({
+    name: categoryFields.name,
+    description: categoryFields.description.optional(),
+    icon: categoryFields.icon.optional(),
+    isEmergency: categoryFields.isEmergency.optional(),
+    isActive: categoryFields.isActive.optional(),
+  }),
+});
+
+export const updateCategorySchema = z.object({
+  params: z.object({
+    id: objectIdField,
+  }),
+  body: z
+    .object({
+      name: categoryFields.name.optional(),
+      description: categoryFields.description.optional(),
+      icon: categoryFields.icon.optional(),
+      isEmergency: categoryFields.isEmergency.optional(),
+      isActive: categoryFields.isActive.optional(),
+    })
+    .refine((data) => Object.keys(data).length > 0, {
+      message: "At least one field is required to update",
+    }),
+});
+
+export const categoryIdParamSchema = z.object({
+  params: z.object({
+    id: objectIdField,
+  }),
+});
+
+export const getCategoriesQuerySchema = z.object({
+  query: z.object({
+    isEmergency: z.enum(["true", "false"]).optional(),
+    isActive: z.enum(["true", "false"]).optional(),
+    search: z.string().trim().optional(),
+  }),
+});

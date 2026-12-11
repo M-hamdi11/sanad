@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import providermodel from "../../models/providerchema.js";
+import { providerRebo } from "./providerrebo.js";
 import {
   comparepass,
   decryption,
@@ -38,11 +38,7 @@ function formatProviderProfile(providerDoc) {
 }
 
 async function findProviderByIdOrFail(providerId, selectFields = "") {
-  const query = providermodel.findById(providerId);
-  if (selectFields) {
-    query.select(selectFields);
-  }
-  const provider = await query;
+  const provider = await providerRebo.findById(providerId, selectFields);
   if (!provider) {
     throw createHttpError("provider not found", 404);
   }
@@ -67,8 +63,10 @@ export async function providerSignUpService(body) {
   } = body;
 
   const phoneHash = hashLookup(phone);
-  const providerexist = await providermodel.findOne({
-    $or: [{ email }, { phoneHash }, { phone }],
+  const providerexist = await providerRebo.findByEmailOrPhone({
+    email,
+    phoneHash,
+    phone,
   });
   if (providerexist) {
     throw createHttpError("provider already exist", 409);
@@ -77,7 +75,7 @@ export async function providerSignUpService(body) {
   const encryptedPhone = encryption(phone);
   const hashedPassword = await hashing(password);
 
-  const provider = await providermodel.create({
+  const provider = await providerRebo.create({
     name,
     email,
     password: hashedPassword,
@@ -108,9 +106,7 @@ export async function providerSignInService(body) {
   }
 
   const normalizedEmail = String(email).toLowerCase().trim();
-  const provider = await providermodel
-    .findOne({ email: normalizedEmail })
-    .select("+password");
+  const provider = await providerRebo.findByEmailWithPassword(normalizedEmail);
 
   if (!provider) {
     throw createHttpError("invalid email or password", 401);
@@ -163,9 +159,9 @@ export async function updateProviderProfileService(providerId, body) {
 
   if (body.phone !== undefined) {
     const phoneHash = hashLookup(body.phone);
-    const existingPhone = await providermodel.findOne({
-      _id: { $ne: providerId },
-      $or: [{ phoneHash }, { phone: body.phone }],
+    const existingPhone = await providerRebo.findPhoneConflict(providerId, {
+      phoneHash,
+      phone: body.phone,
     });
     if (existingPhone) {
       throw createHttpError("phone already in use", 409);
@@ -174,12 +170,7 @@ export async function updateProviderProfileService(providerId, body) {
     updates.phoneHash = phoneHash;
   }
 
-  const updated = await providermodel
-    .findByIdAndUpdate(providerId, updates, {
-      new: true,
-      runValidators: true,
-    })
-    .select("+nationalId +nationalIdImage");
+  const updated = await providerRebo.updateProfile(providerId, updates);
 
   if (!updated) {
     throw createHttpError("provider not found", 404);
@@ -270,66 +261,23 @@ export async function getProvidersService(query = {}) {
 
   const skip = (page - 1) * limit;
 
-  if (lat !== undefined && lng !== undefined) {
-    const pipeline = [
-      {
-        $geoNear: {
-          near: { type: "Point", coordinates: [lng, lat] },
-          distanceField: "distance",
-          spherical: true,
-          query: matchFilter,
-          ...(maxDistance !== undefined && { maxDistance }),
-        },
-      },
-    ];
-
-    if (sortBy && sortBy !== "distance" && SORT_MAP[sortBy]) {
-      pipeline.push({ $sort: SORT_MAP[sortBy] });
-    }
-
-    pipeline.push(
-      {
-        $project: {
-          password: 0,
-          phone: 0,
-          phoneHash: 0,
-          nationalId: 0,
-          nationalIdImage: 0,
-        },
-      },
-      {
-        $facet: {
-          data: [{ $skip: skip }, { $limit: limit }],
-          totalCount: [{ $count: "count" }],
-        },
-      }
-    );
-
-    const [result] = await providermodel.aggregate(pipeline);
-    const providers = result?.data || [];
-    const total = result?.totalCount?.[0]?.count || 0;
-
-    return {
-      providers,
-      pagination: {
-        page,
-        limit,
-        total,
-        totalPages: Math.ceil(total / limit),
-      },
-    };
-  }
-
-  const sortStage = SORT_MAP[sortBy] || SORT_MAP.newest;
-  const [providers, total] = await Promise.all([
-    providermodel
-      .find(matchFilter)
-      .select("-password -phone -phoneHash -nationalId -nationalIdImage")
-      .sort(sortStage)
-      .skip(skip)
-      .limit(limit),
-    providermodel.countDocuments(matchFilter),
-  ]);
+  const { providers, total } =
+    lat !== undefined && lng !== undefined
+      ? await providerRebo.findApprovedNear({
+          matchFilter,
+          lng,
+          lat,
+          maxDistance,
+          sortStage:
+            sortBy && sortBy !== "distance" ? SORT_MAP[sortBy] : undefined,
+          skip,
+          limit,
+        })
+      : await providerRebo.findApprovedPublic(matchFilter, {
+          sortStage: SORT_MAP[sortBy] || SORT_MAP.newest,
+          skip,
+          limit,
+        });
 
   return {
     providers,
@@ -343,9 +291,7 @@ export async function getProvidersService(query = {}) {
 }
 
 export async function getPublicProviderByIdService(providerId) {
-  const provider = await providermodel
-    .findOne({ _id: providerId, status: "approved" })
-    .select("-password -phone -phoneHash -nationalId -nationalIdImage");
+  const provider = await providerRebo.findApprovedPublicById(providerId);
 
   if (!provider) {
     throw createHttpError("provider not found", 404);
