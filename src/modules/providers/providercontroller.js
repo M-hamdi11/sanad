@@ -3,30 +3,10 @@ import {
   getProviderProfileService,
   getProvidersService,
   getPublicProviderByIdService,
-  providerSignInService,
-  providerSignUpService,
   updateProviderAvailabilityService,
   updateProviderLocationService,
   updateProviderProfileService,
 } from "./providerservice.js";
-
-export async function providerSignUpController(req, res, next) {
-  try {
-    const addprovider = await providerSignUpService(req.body);
-    res.status(201).json(addprovider);
-  } catch (err) {
-    next(err);
-  }
-}
-
-export async function providerSignInController(req, res, next) {
-  try {
-    const result = await providerSignInService(req.body);
-    res.status(200).json(result);
-  } catch (err) {
-    next(err);
-  }
-}
 
 export async function getProviderProfileController(req, res, next) {
   try {

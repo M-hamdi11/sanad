@@ -4,8 +4,6 @@ import {
   getProviderProfileController,
   getProvidersController,
   getPublicProviderByIdController,
-  providerSignInController,
-  providerSignUpController,
   updateProviderAvailabilityController,
   updateProviderLocationController,
   updateProviderProfileController,
@@ -16,25 +14,12 @@ import {
   changeProviderPasswordSchema,
   getProvidersQuerySchema,
   providerIdParamSchema,
-  providerSignInSchema,
-  providerSignUpSchema,
   updateProviderAvailabilitySchema,
   updateProviderLocationSchema,
   updateProviderProfileSchema,
 } from "../../common/schemas.js";
 
 const provider_router = Router();
-
-provider_router.post(
-  "/signup/provider",
-  validate(providerSignUpSchema),
-  providerSignUpController
-);
-provider_router.post(
-  "/signin/provider",
-  validate(providerSignInSchema),
-  providerSignInController
-);
 
 provider_router.get(
   "/me",
