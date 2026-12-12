@@ -181,3 +181,17 @@ export const getCategoriesQuerySchema = z.object({
     search: z.string().trim().optional(),
   }),
 });
+
+export const forgotPasswordSchema = z.object({
+  body: z.object({
+    email: emailField,
+  }),
+});
+
+export const resetPasswordSchema = z.object({
+  body: z.object({
+    email: emailField,
+    otp: z.string().trim().regex(/^\d{6}$/, "OTP must be a 6-digit code"),
+    newPassword: passwordField,
+  }),
+});

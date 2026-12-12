@@ -1,7 +1,10 @@
 import {
+  forgotPasswordService,
   getAuthSessionService,
+  logoutService,
   providerSignInService,
   providerSignUpService,
+  resetPasswordService,
 } from "./authservice.js";
 
 export async function providerSignUpController(req, res, next) {
@@ -25,6 +28,33 @@ export async function providerSignInController(req, res, next) {
 export async function getAuthSessionController(req, res, next) {
   try {
     const result = getAuthSessionService(req.user);
+    res.status(200).json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function logoutController(req, res, next) {
+  try {
+    const result = await logoutService(req.token, req.user);
+    res.status(200).json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function forgotPasswordController(req, res, next) {
+  try {
+    const result = await forgotPasswordService(req.body);
+    res.status(200).json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function resetPasswordController(req, res, next) {
+  try {
+    const result = await resetPasswordService(req.body);
     res.status(200).json(result);
   } catch (err) {
     next(err);

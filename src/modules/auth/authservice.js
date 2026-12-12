@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { providerRebo } from "../providers/providerrebo.js";
 import {
   comparepass,
@@ -5,8 +6,27 @@ import {
   hashLookup,
   hashing,
 } from "../../common/security.js";
+import {
+  blacklistToken,
+  deleteCacheValue,
+  getCacheValue,
+  hashToken,
+  setCacheValue,
+} from "../../config/redisconnection.js";
 import { generatetoken } from "../../utils/generatetoken.js";
 import { createHttpError } from "../../utils/httperror.js";
+
+const RESET_OTP_TTL_SECONDS = 10 * 60;
+const DEFAULT_TOKEN_TTL_SECONDS = 7 * 24 * 60 * 60;
+
+function getResetOtpKey(email) {
+  return `reset_otp:provider:${email}`;
+}
+
+function isSameHash(a, b) {
+  if (!a || !b || a.length !== b.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
+}
 
 export async function providerSignUpService(body) {
   const {
@@ -102,4 +122,59 @@ export function getAuthSessionService(user) {
       role: user.role,
     },
   };
+}
+
+export async function logoutService(token, user) {
+  const nowSeconds = Math.floor(Date.now() / 1000);
+  const ttlSeconds = user?.exp
+    ? Math.max(user.exp - nowSeconds, 1)
+    : DEFAULT_TOKEN_TTL_SECONDS;
+
+  await blacklistToken(token, ttlSeconds);
+  return { message: "logged out successfully" };
+}
+
+export async function forgotPasswordService(body) {
+  const email = String(body.email).toLowerCase().trim();
+  const provider = await providerRebo.findOne({ email });
+
+  if (!provider) {
+    throw createHttpError("account not found", 404);
+  }
+  if (provider.status === "suspended") {
+    throw createHttpError("account is suspended", 403);
+  }
+
+  const otp = crypto.randomInt(100000, 1000000).toString();
+  await setCacheValue(
+    getResetOtpKey(email),
+    hashToken(otp),
+    RESET_OTP_TTL_SECONDS
+  );
+
+  return {
+    message: "reset code sent",
+    ...(process.env.NODE_ENV !== "production" && { otp }),
+  };
+}
+
+export async function resetPasswordService(body) {
+  const email = String(body.email).toLowerCase().trim();
+  const otpKey = getResetOtpKey(email);
+  const storedOtpHash = await getCacheValue(otpKey);
+
+  if (!isSameHash(hashToken(body.otp), storedOtpHash)) {
+    throw createHttpError("invalid or expired reset code", 400);
+  }
+
+  const provider = await providerRebo.findOne({ email });
+  if (!provider) {
+    throw createHttpError("account not found", 404);
+  }
+
+  const hashedPassword = await hashing(body.newPassword);
+  await providerRebo.update(provider._id, { password: hashedPassword });
+  await deleteCacheValue(otpKey);
+
+  return { message: "password reset successfully" };
 }

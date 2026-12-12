@@ -6,6 +6,7 @@ import auth_router from './modules/auth/authrouter.js'
 import provider_router from './modules/providers/providerrouter.js'
 import category_router from './modules/categories/categoryrouter.js'
 import { mongoconnect } from './config/databaseconnection.js';
+import { redisconnect } from './config/redisconnection.js';
 const app=express()
 app.use(cors())
 app.use(express.json())
@@ -24,5 +25,6 @@ app.listen(3000,async()=>{
 console.log("server run suuccessfully")
 
 await mongoconnect()
+await redisconnect()
 
 })
