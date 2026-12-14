@@ -20,7 +20,7 @@ app.use('/categories',category_router)
 
 app.use(globalerror)
 
-app.listen(3000,async()=>{
+app.listen(process.env.PORT,async()=>{
 
 console.log("server run suuccessfully")
 
