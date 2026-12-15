@@ -219,3 +219,56 @@ export const updateProviderStatusSchema = z.object({
     status: z.enum(["pending", "approved", "rejected", "suspended"]),
   }),
 });
+export const changeClientPasswordSchema = z.object({
+  body: z
+    .object({
+      currentPassword: z.string().min(1, "current password is required"),
+      newPassword: z
+        .string()
+        .min(8, "new password must be at least 8 characters"),
+    })
+    .refine((data) => data.currentPassword !== data.newPassword, {
+      message: "new password must be different from current password",
+      path: ["newPassword"],
+    }),
+});
+export const getAdminClientsQuerySchema = z.object({
+  query: z.object({
+    status: z.enum(["active", "suspended"]).optional(),
+  }),
+});
+export const updateClientLocationSchema = z.object({
+  body: z.object({
+    coordinates: z
+      .tuple([
+        z.number().min(-180).max(180), // longitude
+        z.number().min(-90).max(90), // latitude
+      ])
+      .describe("[longitude, latitude]"),
+  }),
+});
+export const updateClientProfileSchema = z.object({
+  body: z
+    .object({
+      name: z.string().trim().min(2, "name is too short").max(50).optional(),
+      profileImage: z.string().url("invalid image url").optional(),
+      phone: z
+        .string()
+        .regex(/^\+?[0-9]{10,15}$/, "invalid phone number")
+        .optional(),
+    })
+    .strict()
+    .refine((data) => Object.keys(data).length > 0, {
+      message: "at least one field is required",
+    }),
+});
+export const updateClientStatusSchema = z.object({
+  params: z.object({
+    id: z.string().regex(/^[0-9a-fA-F]{24}$/, "invalid client id"),
+  }),
+  body: z
+    .object({
+      status: z.enum(["active", "suspended"]),
+    })
+    .strict(),
+});
