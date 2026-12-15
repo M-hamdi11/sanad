@@ -9,14 +9,14 @@ import {
   getAuthSessionController,
   logoutController,
 } from "../providerauth/providerauthcontroller.js";
-import { protect } from "../../middllewares/auth.js";
-import { validate } from "../../middllewares/validation.js";
+import { protect } from "../../../middllewares/auth.js";
+import { validate } from "../../../middllewares/validation.js";
 import {
   clientSignInSchema,
   clientSignUpSchema,
   forgotPasswordSchema,
   resetPasswordSchema,
-} from "../../common/schemas.js";
+} from "../../../common/schemas.js";
 
 const client_auth_router = Router();
 

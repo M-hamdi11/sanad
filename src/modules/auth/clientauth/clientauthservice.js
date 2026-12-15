@@ -1,19 +1,19 @@
 import crypto from "crypto";
-import { clientRepo } from "../../clients/clientrepo.js";
+import { clientRepo } from "../../client/clientrebo.js";
 import {
   comparepass,
   encryption,
   hashLookup,
   hashing,
-} from "../../common/security.js";
+} from "../../../common/security.js";
 import {
   deleteCacheValue,
   getCacheValue,
   hashToken,
   setCacheValue,
-} from "../../config/redisconnection.js";
-import { generatetoken } from "../../utils/generatetoken.js";
-import { createHttpError } from "../../utils/httperror.js";
+} from "../../../config/redisconnection.js";
+import { generatetoken } from "../../../utils/generatetoken.js";
+import { createHttpError } from "../../../utils/httperror.js";
 
 const RESET_OTP_TTL_SECONDS = 10 * 60;
 
