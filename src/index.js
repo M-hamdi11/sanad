@@ -24,7 +24,7 @@ app.use('/clients', client_router)
 
 app.use(globalerror)
 
-app.listen(process.env.PORT, async() => {
+app.listen(process.env.PORT, async () => {
 
     console.log("server run suuccessfully")
 

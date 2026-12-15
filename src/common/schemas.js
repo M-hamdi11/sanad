@@ -272,3 +272,27 @@ export const updateClientStatusSchema = z.object({
     })
     .strict(),
 });
+
+export const clientSignUpSchema = z.object({
+  body: z.strictObject({
+    name: z.string().trim().min(2, "name is too short").max(50),
+    email: emailField,
+    password: passwordField,
+    phone: clientPhoneField,
+    profileImage: z.url("invalid image url").optional(),
+    address: z.string().trim().max(255).optional(),
+    location: z
+      .object({
+        type: z.literal("Point").optional(),
+        coordinates: coordinatesField, // [lng, lat]
+      })
+      .optional(),
+  }),
+});
+
+export const clientSignInSchema = z.object({
+  body: z.strictObject({
+    email: emailField,
+    password: z.string().min(1, "Password is required"),
+  }),
+});
