@@ -178,3 +178,35 @@ export async function resetPasswordService(body) {
 
   return { message: "password reset successfully" };
 }
+
+function sha256Buffer(value) {
+  return crypto.createHash("sha256").update(String(value)).digest();
+}
+
+export async function adminSignInService(body) {
+  const adminEmail = process.env.ADMIN_EMAIL;
+  const adminPassword = process.env.ADMIN_PASSWORD;
+
+  if (!adminEmail || !adminPassword) {
+    throw createHttpError("admin login is not configured", 503);
+  }
+
+  const email = String(body?.email || "").toLowerCase().trim();
+  const password = String(body?.password || "");
+
+  const emailMatches = crypto.timingSafeEqual(
+    sha256Buffer(email),
+    sha256Buffer(String(adminEmail).toLowerCase().trim())
+  );
+  const passwordMatches = crypto.timingSafeEqual(
+    sha256Buffer(password),
+    sha256Buffer(adminPassword)
+  );
+
+  if (!emailMatches || !passwordMatches) {
+    throw createHttpError("invalid email or password", 401);
+  }
+
+  const token = generatetoken({ id: "admin", role: "admin" });
+  return { token };
+}

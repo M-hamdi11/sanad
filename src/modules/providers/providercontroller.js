@@ -1,11 +1,13 @@
 import {
   changeProviderPasswordService,
+  getAdminProvidersService,
   getProviderProfileService,
   getProvidersService,
   getPublicProviderByIdService,
   updateProviderAvailabilityService,
   updateProviderLocationService,
   updateProviderProfileService,
+  updateProviderStatusService,
 } from "./providerservice.js";
 
 export async function getProviderProfileController(req, res, next) {
@@ -69,6 +71,25 @@ export async function getProvidersController(req, res, next) {
 export async function getPublicProviderByIdController(req, res, next) {
   try {
     const result = await getPublicProviderByIdService(req.params.id);
+    res.status(200).json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getAdminProvidersController(req, res, next) {
+  try {
+    const query = req.validated?.query || req.query;
+    const result = await getAdminProvidersService(query);
+    res.status(200).json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function updateProviderStatusController(req, res, next) {
+  try {
+    const result = await updateProviderStatusService(req.params.id, req.body);
     res.status(200).json(result);
   } catch (err) {
     next(err);

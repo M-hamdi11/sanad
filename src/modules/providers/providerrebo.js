@@ -109,6 +109,14 @@ export class provider_rebo extends base_rebo {
     };
   }
 
+  async findAllForAdmin(filter = {}) {
+    return this.findAll(filter, {
+      select: "-password -phoneHash -nationalId -nationalIdImage",
+      populate: getCategoryPopulate(),
+      sort: { createdAt: -1 },
+    });
+  }
+
   async findApprovedPublicById(providerId) {
     return this.findOne(
       { _id: providerId, status: "approved" },

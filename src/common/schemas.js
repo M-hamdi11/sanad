@@ -195,3 +195,27 @@ export const resetPasswordSchema = z.object({
     newPassword: passwordField,
   }),
 });
+
+export const adminSignInSchema = z.object({
+  body: z.object({
+    email: emailField,
+    password: z.string().min(1, "Password is required"),
+  }),
+});
+
+export const getAdminProvidersQuerySchema = z.object({
+  query: z.object({
+    status: z
+      .enum(["pending", "approved", "rejected", "suspended"])
+      .optional(),
+  }),
+});
+
+export const updateProviderStatusSchema = z.object({
+  params: z.object({
+    id: objectIdField,
+  }),
+  body: z.object({
+    status: z.enum(["pending", "approved", "rejected", "suspended"]),
+  }),
+});

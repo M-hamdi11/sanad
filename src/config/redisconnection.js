@@ -35,7 +35,6 @@ async function ensureRedisReady() {
 export function hashToken(value) {
   return crypto.createHash("sha256").update(String(value)).digest("hex");
 }
-
 export async function setCacheValue(key, value, ttlSeconds) {
   await ensureRedisReady();
   return redisClient.set(key, value, { EX: ttlSeconds });

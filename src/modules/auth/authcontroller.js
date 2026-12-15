@@ -1,4 +1,5 @@
 import {
+  adminSignInService,
   forgotPasswordService,
   getAuthSessionService,
   logoutService,
@@ -55,6 +56,15 @@ export async function forgotPasswordController(req, res, next) {
 export async function resetPasswordController(req, res, next) {
   try {
     const result = await resetPasswordService(req.body);
+    res.status(200).json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function adminSignInController(req, res, next) {
+  try {
+    const result = await adminSignInService(req.body);
     res.status(200).json(result);
   } catch (err) {
     next(err);

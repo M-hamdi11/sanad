@@ -209,3 +209,67 @@ export async function getPublicProviderByIdService(providerId) {
 
   return { provider };
 }
+
+function formatAdminProvider(providerDoc) {
+  const provider =
+    typeof providerDoc.toObject === "function"
+      ? providerDoc.toObject()
+      : { ...providerDoc };
+  const populatedCategory =
+    provider.category && typeof provider.category === "object"
+      ? provider.category
+      : null;
+
+  return {
+    _id: provider._id,
+    name: provider.name,
+    email: provider.email,
+    phone: safeDecryptPhone(provider.phone),
+    profileImage: provider.profileImage || "",
+    category: populatedCategory ? populatedCategory._id : provider.category || null,
+    categoryName: populatedCategory?.name || "",
+    bio: provider.bio || "",
+    experienceYears: provider.experienceYears ?? 0,
+    pricePerHour: provider.pricePerHour ?? null,
+    status: provider.status,
+    isAvailable: Boolean(provider.isAvailable),
+    ratingAverage: provider.ratingAverage ?? 0,
+    ratingCount: provider.ratingCount ?? 0,
+    createdAt: provider.createdAt,
+  };
+}
+
+export async function getAdminProvidersService(query = {}) {
+  const filter = {};
+  if (query.status) {
+    filter.status = query.status;
+  }
+  const providers = await providerRebo.findAllForAdmin(filter);
+  return { providers: providers.map(formatAdminProvider) };
+}
+
+export async function updateProviderStatusService(providerId, body) {
+  await findProviderByIdOrFail(providerId);
+
+  const updates = { status: body.status };
+  if (body.status !== "approved") {
+    updates.isAvailable = false;
+  }
+
+  const updated = await providerRebo.update(providerId, updates, {
+    new: true,
+    runValidators: true,
+  });
+
+  if (!updated) {
+    throw createHttpError("provider not found", 404);
+  }
+
+  return {
+    provider: {
+      _id: updated._id,
+      status: updated.status,
+      isAvailable: Boolean(updated.isAvailable),
+    },
+  };
+}
