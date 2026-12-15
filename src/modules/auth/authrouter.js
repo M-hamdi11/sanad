@@ -1,5 +1,6 @@
 import { Router } from "express";
 import {
+  adminSignInController,
   forgotPasswordController,
   getAuthSessionController,
   logoutController,
@@ -10,6 +11,7 @@ import {
 import { protect } from "../../middllewares/auth.js";
 import { validate } from "../../middllewares/validation.js";
 import {
+  adminSignInSchema,
   forgotPasswordSchema,
   providerSignInSchema,
   providerSignUpSchema,
@@ -27,6 +29,11 @@ auth_router.post(
   "/provider/signin",
   validate(providerSignInSchema),
   providerSignInController
+);
+auth_router.post(
+  "/admin/signin",
+  validate(adminSignInSchema),
+  adminSignInController
 );
 auth_router.post("/logout", protect, logoutController);
 auth_router.post(
