@@ -278,7 +278,7 @@ export const clientSignUpSchema = z.object({
     name: z.string().trim().min(2, "name is too short").max(50),
     email: emailField,
     password: passwordField,
-    phone: clientPhoneField,
+    phone: egyptPhoneField,
     profileImage: z.url("invalid image url").optional(),
     address: z.string().trim().max(255).optional(),
     location: z
